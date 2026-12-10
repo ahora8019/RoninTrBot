@@ -1,91 +1,109 @@
-# RoninTrBot v1.0
+# RoninTrBot
 
-Python-first Telegram trading assistant for LBank, developed in controlled stages.
+<p align="center">
+  <strong>A Python-first Telegram trading assistant built around validation and risk controls.</strong><br/>
+  Market analysis · Strategy research · Paper trading · Controlled operations
+</p>
 
-## Fixed scope
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+"/>
+  <img src="https://img.shields.io/badge/Telegram-Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Bot"/>
+  <img src="https://img.shields.io/badge/Exchange-LBank-1F6FEB?style=for-the-badge" alt="LBank"/>
+  <img src="https://img.shields.io/badge/Execution-Paper%20Only-2EA44F?style=for-the-badge" alt="Paper trading only"/>
+</p>
 
-1. **Foundation** — repository structure, configuration contract, logging, error handling, and tests.
-2. **Telegram interface** — commands, owner/admin/member authorization, and safe settings.
-3. **Market data** — market data adapter and normalized OHLCV data; read-only at this stage.
-4. **Strategy engine** — 15m/1h/4h analysis, indicators, regime checks, and score threshold (70).
-5. **Risk engine** — position sizing, dynamic stop-loss/take-profit calculations, and hard safety limits.
-6. **Validation** — unit tests, backtest, out-of-sample (OOS), walk-forward (WF), and paper trading.
-7. **Release readiness** — deployment setup, secrets review, operational checks, and documentation.
+<p align="center">
+  <a href="https://github.com/ahora8019/RoninTrBot">Repository</a> ·
+  <a href="https://github.com/ahora8019/RoninTrBot/issues">Issues</a>
+</p>
 
-## Scope rules
+RoninTrBot is a staged Telegram-based trading assistant targeting LBank market data. Its engineering priorities are data integrity, deterministic analysis, risk isolation, reproducible validation, and operational safety.
 
-- Python is the primary language.
-- No features outside this roadmap are added during implementation without explicit approval.
-- No live orders during development or validation.
-- API credentials and tokens must never be committed to the repository.
-- Exchange connectivity starts read-only; live trading remains disabled until validation is complete and explicitly approved.
-- Each stage must meet its acceptance criteria before the next stage begins.
+> [!IMPORTANT]
+> **Live trading is not enabled.** The current project is designed for read-only market data, research, backtesting, and paper/simulation workflows. Do not treat it as a production trading system or connect it to live capital.
 
-## Initial operating assumptions
+## Project scope
 
-- Telegram bot token is provided through `TELEGRAM_BOT_TOKEN`.
-- Exchange credentials, when needed, are supplied through environment variables and are not stored in source control.
-- The target exchange is LBank; exact supported endpoints must be verified before implementation.
-- The initial market-data intervals are 15m, 1h, and 4h, with a five-minute scan cadence where operationally appropriate.
+| Stage | Focus |
+| --- | --- |
+| Foundation | Configuration, package structure, logging, errors, and tests |
+| Telegram interface | Commands, owner/admin/member authorization, and safe settings |
+| Market data | Read-only LBank OHLCV adapter and normalized candle data |
+| Strategy engine | Multi-timeframe analysis, indicators, and regime-aware decisions |
+| Risk engine | Position sizing, stop-loss/take-profit calculations, and hard limits |
+| Validation | Unit tests, backtesting, out-of-sample and walk-forward analysis, paper trading |
+| Release readiness | Deployment configuration, secret review, and operational checks |
 
-## Stage 1 acceptance criteria
+Each stage must meet its acceptance criteria before the next stage is considered ready.
 
-- Clear, minimal Python package structure.
-- Configuration validation fails safely when required settings are absent or invalid.
-- Logging does not expose secrets.
-- Automated tests cover configuration and core safety defaults.
-- No exchange order-placement code is present.
+## Current engineering boundaries
 
-## Out of scope for v1.0 unless explicitly approved
-
-- Extra dashboards or web panels.
-- AI/LLM strategy generation.
-- Automatic strategy changes or self-modifying behavior.
-- Multi-exchange support beyond the agreed LBank target.
-- Live trading before validation and explicit approval.
-
-## Stage 2 acceptance criteria
-
-- Telegram commands `/start`, `/panel`, `/status`, and `/help` are registered.
-- Role resolution is based on numeric Telegram user IDs configured through `OWNER_IDS` and `ADMIN_IDS`; owners take precedence and overlapping lists are rejected.
-- Callback actions are authorized server-side; unknown actions fail closed.
-- The interface clearly marks market data, strategy, risk, and execution as disconnected until their later stages.
-- Live trading remains disabled; no exchange order placement or engine control is implemented in this stage.
-- Automated tests cover role resolution and authorization policy.
-- Do not start polling with the existing bot token until the current Cloudflare webhook/polling setup is deliberately migrated; Telegram does not support simultaneous webhook and long-polling updates for the same bot.
-
-## Stage 3 acceptance criteria
-
-- Fetch public LBank V2 spot K-line data for `15m`, `1h`, and `4h` using the documented `GET /v2/kline.do` endpoint.
-- Normalize OHLCV values to immutable candle records with decimal prices and Unix-second timestamps.
-- Reject malformed payloads, invalid symbols/intervals/limits, duplicate or future timestamps, stale latest candles, non-finite values, and inconsistent OHLC values.
-- Use bounded retries for transient HTTP/network failures and a configurable per-client minimum request interval.
-- Keep this adapter public and read-only: no API keys, account endpoints, or order placement.
-- Automated tests use injected fake transports; tests do not require exchange credentials or live network access.
-
----
-
-## Current state (2026-10-14, verified)
-
-- **Suite:** 208+ unit/integration tests incl. Python↔JS parity — `python -m pytest`.
-- **What's real:** read-only LBank market data (fail-closed integrity), strategy (trend+breakout policies, regime router), risk engine as single choke point, hermetic paper engine with decision log/halt/snapshot-restore, OOS + walk-forward validation, documented real-data studies.
-- **Edge:** the deployed Telegram control-panel worker lives in `workers/ronin-panel/` (versioned here; analysis surface is a CI-parity-checked port of the Python core).
-- **Never:** live order placement, real exchange credentials, live-capital use. All trading semantics are paper/simulation by design.
+- Python is the primary implementation language.
+- LBank is the initial exchange target; supported endpoints must be verified against current official documentation.
+- Market-data access is read-only.
+- No live order placement is part of the current approved scope.
+- Strategy decisions pass through a centralized risk layer.
+- Paper execution is isolated from real exchange execution.
+- API credentials and bot tokens are supplied through environment variables or a secret manager, never committed to Git.
 
 ## Development
 
+Create and activate a virtual environment:
+
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -e '.[test]'          # dev path
-pip install -r requirements-lock.txt && pip install -e . --no-deps   # CI/reproducible path
-python -m pytest                  # full suite (requires node for parity tests)
-node --check workers/ronin-panel/worker.js workers/ronin-panel/analysis.js
+python3 -m venv .venv
+. .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -e '.[test]'
+```
+
+Run the test suite:
+
+```bash
+python -m pytest
+```
+
+Check the Worker JavaScript:
+
+```bash
+node --check workers/ronin-panel/worker.js
+node --check workers/ronin-panel/analysis.js
+```
+
+For the reproducible dependency path:
+
+```bash
+pip install -r requirements-lock.txt
+pip install -e . --no-deps
 ```
 
 ## Deployment
 
-Worker deployment is CI-driven: `.github/workflows/deploy-worker.yml` (requires the
-`CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secrets — the workflow
-fails loudly when they are missing). Post-deploy verification is
-`scripts/smoke_test.py`. See `docs/deployment/cloudflare.md` and `docs/deployment/rollback.md`.
-Architecture docs live under `docs/architecture/` (current-state, deployment decision).
+The Telegram control-panel Worker has a versioned implementation under `workers/ronin-panel/`. Deployment is handled through the repository's GitHub Actions workflow and requires the appropriate Cloudflare secrets:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Post-deployment checks are documented in `scripts/smoke_test.py`. Review the deployment and rollback guides under `docs/deployment/` before operating an environment.
+
+## Security
+
+- Never commit Telegram bot tokens, exchange credentials, or Cloudflare secrets.
+- Keep exchange access read-only unless a separately reviewed scope explicitly changes.
+- Do not enable live execution as a workaround for incomplete validation.
+- Keep logs free of credentials and sensitive account data.
+- Require explicit approval for deployment or any change to execution permissions.
+
+## Documentation
+
+Architecture and deployment decisions are maintained under `docs/`. The README describes the intended project boundaries; implementation details and current operational state should be verified against source code, tests, and deployment records.
+
+---
+
+<p align="center">
+  <sub>Research first. Validate rigorously. Keep execution controlled.</sub>
+</p>
